@@ -1,1 +1,3 @@
 hanakura==0.1.11
+hanafubuki-extension==0.5.0
+websockets>=15,<16
