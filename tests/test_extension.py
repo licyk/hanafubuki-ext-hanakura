@@ -107,8 +107,20 @@ def test_supported_roots_match_manifest(tmp_path):
     assert page["home"] is True
     assert page["homeDescription"].keys() == {"en", "zh"}
     assert page["serviceBack"] == "origin"
-    assert panel["management"] == {"serviceAction": "open"}
-    block = json.loads(Path(panel["source"]).read_text(encoding="utf-8"))["blocks"][0]
+    assert page.get("titleBar", True) is True
+    assert page["webuiTab"] is True
+    assert panel["group"] == "resources"
+    assert panel["management"] == {
+        "serviceAction": "open",
+        "serviceControls": "none",
+        "serviceCache": "section",
+    }
+    help_text = manifest["contributes"]["settingsOverview"]["help"]
+    assert help_text.keys() == {"en", "zh"}
+    assert all("ComfyUI" in value and "Stable Diffusion WebUI" in value for value in help_text.values())
+    schema = json.loads(Path(panel["source"]).read_text(encoding="utf-8"))
+    assert schema["title"]["text"] == {"en": "Model Management", "zh": "模型管理"}
+    block = schema["blocks"][0]
     assert block["kind"] == "actions" and block["actions"][0]["open"] == {"instancePage": page["id"]}
     data = [
         instance(tmp_path, "one", "builtin:comfyui"),
