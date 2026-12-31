@@ -1,0 +1,171 @@
+import json
+import time
+import tomllib
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import httpx
+import pytest
+from hanafubuki_extension import REQUEST_FAILED, RpcError
+from hanakura import OAuthCredentials
+from host_auth import HostBrowserTransport, HostCredentialStore
+from main import HanakuraExtension
+from roots import SUPPORTED, model_roots
+
+
+def instance(root, id, type, state="ready"):
+    core = root / id
+    (core / "models").mkdir(parents=True, exist_ok=True)
+    (core / "embeddings").mkdir(exist_ok=True)
+    return {
+        "id": id,
+        "name": id,
+        "type": type,
+        "lifecycle": {"state": state},
+        "availability": {"state": "available"},
+        "components": {"core": {"path": str(core), "external": False}},
+    }
+
+
+class Host:
+    def __init__(self, path, instances):
+        self.path, self.instances = path, instances
+        self.settings = {}
+        self.subscribed = []
+        self.services = {}
+        self.secrets = {}
+        self.failed = False
+        self.last_callback_path = None
+        self.last_opened = None
+        self.ended = []
+
+    def events_subscribe(self, params):
+        self.subscribed = params["topics"]
+
+    def settings_get(self):
+        return {"values": self.settings}
+
+    def instances_list(self):
+        if self.failed:
+            raise RpcError(REQUEST_FAILED, "test transient failure")
+        return {"instances": self.instances}
+
+    def storage_path(self):
+        return {"path": str(self.path)}
+
+    def webview_register_service(self, port):
+        self.services["service"] = port
+        return "service"
+
+    def webview_unregister_service(self, id):
+        self.services.pop(id)
+
+    def credentials_get(self, account, key):
+        return self.secrets.get((account, key))
+
+    def credentials_set(self, account, key, value):
+        self.secrets[(account, key)] = value
+
+    def credentials_delete(self, account, key):
+        self.secrets.pop((account, key), None)
+
+    def auth_begin(self, *, loopback, callback_path):
+        self.last_callback_path = callback_path
+        return {
+            "flowId": "flow",
+            "redirectUri": "http://127.0.0.1:12345" + callback_path if loopback else None,
+        }
+
+    def auth_open(self, id, url):
+        self.last_opened = url
+
+    def auth_callback(self, id):
+        return {"query": "code=x&state=y"}
+
+    def auth_end(self, id):
+        self.ended.append(id)
+
+
+def wait_for(predicate):
+    for _ in range(100):
+        if predicate():
+            return
+        time.sleep(0.02)
+    assert predicate()
+
+
+def test_supported_roots_match_manifest(tmp_path):
+    manifest = tomllib.loads(Path("hanafubuki-extension.toml").read_text(encoding="utf-8"))
+    for ui in manifest["contributes"]["ui"]:
+        assert set(ui["types"]) == set(SUPPORTED)
+    data = [
+        instance(tmp_path, "one", "builtin:comfyui"),
+        instance(tmp_path, "two", "builtin:sd-webui"),
+        instance(tmp_path, "bad", "builtin:fooocus"),
+        instance(tmp_path, "install", "builtin:comfyui", state="installing"),
+    ]
+    roots = model_roots(data, {})
+    assert [(r.group, r.id, r.kind) for r in roots] == [
+        ("one", "one:models", None),
+        ("two", "two:models", None),
+        ("two", "two:embeddings", "embedding"),
+    ]
+    assert [r.group for r in model_roots(data, {"trackComfyUI": False})] == ["two", "two"]
+
+
+def test_reconcile_and_real_webview_service(tmp_path):
+    one = instance(tmp_path, "one", "builtin:comfyui")
+    two = instance(tmp_path, "two", "builtin:sd-webui")
+    host = Host(tmp_path / "data", [one, two])
+    plugin = HanakuraExtension()
+    plugin.activate(host)
+    try:
+        assert host.subscribed == ["instance", "settings"]
+        first = plugin.frame_call(host, "hanakura", "open", {}, {})
+        path = urlsplit(first["relativePath"])
+        token = parse_qs(path.fragment.split("?")[1])["token"][0]
+        scope = plugin.frame_call(host, "hanakura", "open", {}, {"instanceId": "two"})
+        assert parse_qs(urlsplit(scope["relativePath"]).query)["scope"] == ["two"]
+        assert first["serviceId"] == scope["serviceId"]
+        base = f"http://127.0.0.1:{host.services['service']}"
+        with httpx.Client(
+            base_url=base, headers={"Authorization": f"Bearer {token}"}, trust_env=False
+        ) as client:
+            assert len(client.get("/api/v1/library/roots").json()) == 3
+            assert len(client.get("/api/v1/library/roots", params={"group": "two"}).json()) == 2
+            host.instances = [one]
+            host.failed = True
+            plugin.refresh(host)
+            assert len(client.get("/api/v1/library/roots").json()) == 3
+            host.failed = False
+            plugin.notification(host, "event", {"topic": "instance"})
+            wait_for(lambda: len(client.get("/api/v1/library/roots").json()) == 1)
+            assert client.get("/api/v1/library/roots", params={"group": "two"}).json() == []
+            assert Path(two["components"]["core"]["path"]).is_dir()
+            with pytest.raises(RpcError):
+                plugin.frame_call(host, "hanakura", "open", {}, {"instanceId": "two"})
+            host.settings = {"trackComfyUI": False}
+            plugin.notification(host, "event", {"topic": "settings"})
+            wait_for(lambda: client.get("/api/v1/library/roots").json() == [])
+        assert plugin.server is not None
+    finally:
+        plugin.deactivate(host)
+    assert not host.services and plugin.server is None
+
+
+def test_auth_transport_and_keychain_adapter(tmp_path):
+    host = Host(tmp_path, [])
+    browser = HostBrowserTransport(host)
+    store = HostCredentialStore(host)
+    flow, redirect = browser.begin("/civitai/callback")
+    assert redirect.endswith("/civitai/callback")
+    browser.open(flow, "https://auth.civitai.com")
+    assert browser.callback(flow) == "code=x&state=y"
+    browser.end(flow)
+    assert host.ended == ["flow"] and host.last_callback_path == "/civitai/callback"
+    assert store.load() is None
+    store.save(OAuthCredentials(access_token="fake"))
+    assert store.load().access_token == "fake"
+    assert json.loads(host.secrets[("civitai", "oauth")])["access_token"] == "fake"
+    store.clear()
+    assert store.load() is None

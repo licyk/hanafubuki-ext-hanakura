@@ -1,0 +1,32 @@
+{
+  "id": "hanakura-models",
+  "title": {
+    "kind": "literal",
+    "text": {
+      "en": "Hanakura models",
+      "zh": "Hanakura 模型"
+    }
+  },
+  "blocks": [
+    {
+      "kind": "actions",
+      "id": "open-models",
+      "actions": [
+        {
+          "id": "open",
+          "label": {
+            "kind": "literal",
+            "text": {
+              "en": "Open this instance's model library",
+              "zh": "打开此实例的模型库"
+            }
+          },
+          "open": {
+            "instancePage": "hanakura"
+          },
+          "cardMenu": true
+        }
+      ]
+    }
+  ]
+}
