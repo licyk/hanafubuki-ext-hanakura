@@ -1,0 +1,6 @@
+[
+  {"key":"autoTrack","default":true,"label":{"en":"Automatically track instance model folders","zh":"自动追踪实例模型目录"},"help":{"en":"Disabling tracking never deletes model files.","zh":"关闭追踪不会删除模型文件。"}},
+  {"key":"trackComfyUI","default":true,"label":{"en":"Track ComfyUI instances","zh":"追踪 ComfyUI 实例"},"help":{"en":"Track model folders of built-in ComfyUI instances.","zh":"追踪内置 ComfyUI 实例的模型目录。"}},
+  {"key":"trackSdWebUI","default":true,"label":{"en":"Track Stable Diffusion WebUI instances","zh":"追踪 Stable Diffusion WebUI 实例"},"help":{"en":"Track models and embeddings of built-in Stable Diffusion WebUI instances.","zh":"追踪内置 Stable Diffusion WebUI 实例的模型和嵌入目录。"}},
+  {"key":"openLibraryFirst","default":true,"label":{"en":"Open the model library first","zh":"优先打开模型库"},"help":{"en":"Controls only the global entry; instance entries always open the model library.","zh":"仅影响全局入口，实例入口始终打开该实例的模型库。"}}
+]
