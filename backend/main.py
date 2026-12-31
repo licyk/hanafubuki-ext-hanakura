@@ -94,6 +94,8 @@ class HanakuraExtension(Handler):
             return super().frame_call(host, frame, method, params, context)
         group = context.get("instanceId")
         with self.lock:
+            if self.stop_event.is_set():
+                raise RpcError(REQUEST_FAILED, "Hanakura is stopping")
             if group is not None and group not in self.groups:
                 raise RpcError(
                     REQUEST_FAILED, "This instance is no longer available or supported by Hanakura"

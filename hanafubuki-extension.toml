@@ -35,6 +35,8 @@ entry = "ui/index.html"
 title = { en = "Hanakura models", zh = "Hanakura 模型" }
 icon = { lucide = "boxes" }
 home = true
+homeDescription = { en = "Browse local models or download new ones", zh = "查看本地模型，或下载新模型" }
+serviceBack = "origin"
 types = ["builtin:comfyui", "builtin:sd-webui"]
 requiresBackend = "placeholder"
 
@@ -43,5 +45,6 @@ slot = "management.sections"
 kind = "schema"
 source = "schemas/management.json"
 order = 30
+management = { serviceAction = "open" }
 types = ["builtin:comfyui", "builtin:sd-webui"]
 requiresBackend = "placeholder"

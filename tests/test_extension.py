@@ -1,6 +1,7 @@
 import json
 import time
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -33,6 +34,7 @@ class Host:
         self.settings = {}
         self.subscribed = []
         self.services = {}
+        self.registered = 0
         self.secrets = {}
         self.failed = False
         self.last_callback_path = None
@@ -54,6 +56,7 @@ class Host:
         return {"path": str(self.path)}
 
     def webview_register_service(self, port):
+        self.registered += 1
         self.services["service"] = port
         return "service"
 
@@ -102,6 +105,9 @@ def test_supported_roots_match_manifest(tmp_path):
     panel = next(ui for ui in manifest["contributes"]["ui"] if ui["kind"] == "schema")
     assert panel["slot"] == "management.sections"  # overview is read-only in the host
     assert page["home"] is True
+    assert page["homeDescription"].keys() == {"en", "zh"}
+    assert page["serviceBack"] == "origin"
+    assert panel["management"] == {"serviceAction": "open"}
     block = json.loads(Path(panel["source"]).read_text(encoding="utf-8"))["blocks"][0]
     assert block["kind"] == "actions" and block["actions"][0]["open"] == {"instancePage": page["id"]}
     data = [
@@ -131,7 +137,24 @@ def test_reconcile_and_real_webview_service(tmp_path):
         first = plugin.frame_call(host, "hanakura", "open", {}, {})
         path = urlsplit(first["relativePath"])
         token = parse_qs(path.fragment.split("?")[1])["token"][0]
-        scope = plugin.frame_call(host, "hanakura", "open", {}, {"instanceId": "two"})
+        host.settings = {"openLibraryFirst": False}
+        plugin.refresh(host)
+        global_browse = plugin.frame_call(host, "hanakura", "open", {"instanceId": "two"}, {})
+        assert urlsplit(global_browse["relativePath"]).fragment.startswith("/browse?")
+        assert not urlsplit(global_browse["relativePath"]).query
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            scopes = list(
+                pool.map(
+                    lambda _: plugin.frame_call(
+                        host, "hanakura", "open", {"instanceId": "one"}, {"instanceId": "two"}
+                    ),
+                    range(2),
+                )
+            )
+        scope = scopes[0]
+        assert scopes[0] == scopes[1]
+        assert host.registered == 1
+        assert urlsplit(scope["relativePath"]).fragment.startswith("/library?")
         assert parse_qs(urlsplit(scope["relativePath"]).query)["scope"] == ["two"]
         assert first["serviceId"] == scope["serviceId"]
         base = f"http://127.0.0.1:{host.services['service']}"
@@ -166,6 +189,8 @@ def test_reconcile_and_real_webview_service(tmp_path):
     finally:
         plugin.deactivate(host)
     assert not host.services and plugin.server is None
+    with pytest.raises(RpcError):
+        plugin.frame_call(host, "hanakura", "open", {}, {})
 
 
 def test_auth_transport_and_keychain_adapter(tmp_path):
