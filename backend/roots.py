@@ -9,8 +9,21 @@ from hanakura import ModelRoot
 SUPPORTED = {"builtin:comfyui": "trackComfyUI", "builtin:sd-webui": "trackSdWebUI"}
 
 
+def supported_groups(instances: Iterable[dict[str, Any]]) -> set[str]:
+    """The management entry remains usable even with no tracked folders."""
+    return {
+        instance["id"]
+        for instance in instances
+        if instance.get("type") in SUPPORTED
+        and instance.get("availability", {}).get("state") == "available"
+        and instance.get("lifecycle", {}).get("state") != "deleting"
+    }
+
+
 def model_roots(instances: Iterable[dict[str, Any]], settings: dict[str, Any]) -> list[ModelRoot]:
     """The host remains the source of instance identity; never write into its directories."""
+    if not settings.get("autoTrack", True):
+        return []
     roots: list[ModelRoot] = []
     for instance in instances:
         family = instance.get("type")

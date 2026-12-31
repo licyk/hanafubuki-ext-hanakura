@@ -117,6 +117,7 @@ def test_supported_roots_match_manifest(tmp_path):
         ("two", "two:embeddings", "embedding"),
     ]
     assert [r.group for r in model_roots(data, {"trackComfyUI": False})] == ["two", "two"]
+    assert model_roots(data, {"autoTrack": False}) == []
 
 
 def test_reconcile_and_real_webview_service(tmp_path):
@@ -153,6 +154,14 @@ def test_reconcile_and_real_webview_service(tmp_path):
             host.settings = {"trackComfyUI": False}
             plugin.notification(host, "event", {"topic": "settings"})
             wait_for(lambda: client.get("/api/v1/library/roots").json() == [])
+            empty = plugin.frame_call(host, "hanakura", "open", {}, {"instanceId": "one"})
+            assert parse_qs(urlsplit(empty["relativePath"]).query)["scope"] == ["one"]
+            assert client.get("/api/v1/library/roots", params={"group": "one"}).json() == []
+            host.settings = {"autoTrack": False}
+            plugin.notification(host, "event", {"topic": "settings"})
+            wait_for(lambda: plugin.settings.get("autoTrack") is False)
+            assert client.get("/api/v1/library/roots").json() == []
+            assert Path(one["components"]["core"]["path"]).is_dir()
         assert plugin.server is not None
     finally:
         plugin.deactivate(host)

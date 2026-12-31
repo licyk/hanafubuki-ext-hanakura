@@ -12,7 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 from hanafubuki_extension import REQUEST_FAILED, Handler, Host, RpcError, run_guest
 from hanakura import HanakuraServer, ModelRoot
 from host_auth import HostBrowserTransport, HostCredentialStore
-from roots import model_roots
+from roots import model_roots, supported_groups
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,7 @@ class HanakuraExtension(Handler):
         self.changed = threading.Event()
         self.worker: threading.Thread | None = None
         self.roots: list[ModelRoot] = []
+        self.groups: set[str] = set()
         self.settings: dict[str, Any] = {}
         self.server: HanakuraServer | None = None
         self.service_id: str | None = None
@@ -41,12 +42,13 @@ class HanakuraExtension(Handler):
             settings = host.settings_get()["values"]
             instances = host.instances_list()["instances"]
             roots = model_roots(instances, settings)
+            groups = supported_groups(instances)
             with self.lock:
                 if self.stop_event.is_set():
                     return
                 if self.server is not None:
                     self.server.replace_model_roots(roots)
-                self.roots, self.settings = roots, settings
+                self.roots, self.settings, self.groups = roots, settings, groups
         except Exception:  # noqa: BLE001 - a failed snapshot must preserve the previous complete list
             logger.warning("Could not refresh Hanakura's model roots")
 
@@ -92,8 +94,10 @@ class HanakuraExtension(Handler):
             return super().frame_call(host, frame, method, params, context)
         group = context.get("instanceId")
         with self.lock:
-            if group is not None and not any(root.group == group for root in self.roots):
-                raise RpcError(REQUEST_FAILED, "No supported model folder is available for this instance")
+            if group is not None and group not in self.groups:
+                raise RpcError(
+                    REQUEST_FAILED, "This instance is no longer available or supported by Hanakura"
+                )
             self.ensure_server(host)
             assert self.server is not None
             page = "library" if group is not None or self.settings.get("openLibraryFirst", True) else "browse"

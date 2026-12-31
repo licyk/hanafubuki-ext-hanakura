@@ -1,6 +1,6 @@
 # Hanakura for Hanafubuki
 
-An independent Hanafubuki extension for the Hanakura model library. The home tile opens all tracked model folders. The matching instance management action opens only that instance's model roots in Hanakura's view. The settings page controls tracking per supported type and the initial home view.
+An independent Hanafubuki extension for the Hanakura model library. The home tile opens all tracked model folders. The matching instance management action opens only that instance's model roots in Hanakura's view. The settings page controls automatic tracking, tracking per supported type and the initial home view. Turning off tracking forgets directory registrations only; an available instance opens an empty scoped library until tracking is enabled again.
 
 - Supported instances: built-in ComfyUI and Stable Diffusion WebUI. Uses the resolved core component's models directory and, for Stable Diffusion WebUI, its adjacent embeddings directory.
 - The extension reconciles the complete host snapshot on instance/settings events plus a periodic check. Removing a record removes its tracking entry only, never its models. A transient host RPC failure retains the previous snapshot.

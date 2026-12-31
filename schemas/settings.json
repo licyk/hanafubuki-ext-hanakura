@@ -1,5 +1,17 @@
 [
   {
+    "key": "autoTrack",
+    "kind": "boolean",
+    "label": {
+      "kind": "literal",
+      "text": {
+        "en": "Automatically track instance model folders",
+        "zh": "自动追踪实例模型目录"
+      }
+    },
+    "default": true
+  },
+  {
     "key": "trackComfyUI",
     "kind": "boolean",
     "label": {
