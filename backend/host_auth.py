@@ -1,7 +1,11 @@
 """Adapt the extension's generic host facilities to Hanakura's embedding contracts."""
 
+import logging
+
 from hanafubuki_extension import Host
 from hanakura import CredentialStore, OAuthCredentials
+
+logger = logging.getLogger(__name__)
 
 
 class HostCredentialStore(CredentialStore):
@@ -10,7 +14,14 @@ class HostCredentialStore(CredentialStore):
 
     def load(self) -> OAuthCredentials | None:
         value = self.host.credentials_get("civitai", "oauth")
-        return OAuthCredentials.model_validate_json(value) if value else None
+        if not value:
+            return None
+        try:
+            return OAuthCredentials.model_validate_json(value)
+        except ValueError:
+            # Validation errors can quote the stored secret. Match Hanakura's credential stores.
+            logger.warning("Ignoring unreadable OAuth credentials in the Hanafubuki credential store")
+            return None
 
     def save(self, credentials: OAuthCredentials) -> None:
         self.host.credentials_set("civitai", "oauth", credentials.model_dump_json())

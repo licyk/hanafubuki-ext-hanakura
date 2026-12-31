@@ -184,3 +184,21 @@ def test_auth_transport_and_keychain_adapter(tmp_path):
     assert json.loads(host.secrets[("civitai", "oauth")])["access_token"] == "fake"
     store.clear()
     assert store.load() is None
+
+
+def test_unreadable_keychain_credentials_are_ignored_without_disclosure(tmp_path, caplog):
+    host = Host(tmp_path, [])
+    store = HostCredentialStore(host)
+    secrets = [
+        '{"refresh_token":"private-refresh-token"}',
+        '{"access_token":"private-access-token","scope":"bad"}',
+        "malformed-private-credential",
+    ]
+    for raw in secrets:
+        host.secrets[("civitai", "oauth")] = raw
+        assert store.load() is None
+        assert host.secrets[("civitai", "oauth")] == raw
+
+    assert caplog.text.count("Ignoring unreadable OAuth credentials") == len(secrets)
+    for value in ("private-refresh-token", "private-access-token", "malformed-private-credential"):
+        assert value not in caplog.text
