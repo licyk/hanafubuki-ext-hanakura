@@ -39,8 +39,9 @@ types = ["builtin:comfyui", "builtin:sd-webui"]
 requiresBackend = "placeholder"
 
 [[contributes.ui]]
-slot = "management.overview"
+slot = "management.sections"
 kind = "schema"
 source = "schemas/management.json"
+order = 30
 types = ["builtin:comfyui", "builtin:sd-webui"]
 requiresBackend = "placeholder"

@@ -98,6 +98,12 @@ def test_supported_roots_match_manifest(tmp_path):
     manifest = tomllib.loads(Path("hanafubuki-extension.toml").read_text(encoding="utf-8"))
     for ui in manifest["contributes"]["ui"]:
         assert set(ui["types"]) == set(SUPPORTED)
+    page = next(ui for ui in manifest["contributes"]["ui"] if ui["slot"] == "pages")
+    panel = next(ui for ui in manifest["contributes"]["ui"] if ui["kind"] == "schema")
+    assert panel["slot"] == "management.sections"  # overview is read-only in the host
+    assert page["home"] is True
+    block = json.loads(Path(panel["source"]).read_text(encoding="utf-8"))["blocks"][0]
+    assert block["kind"] == "actions" and block["actions"][0]["open"] == {"instancePage": page["id"]}
     data = [
         instance(tmp_path, "one", "builtin:comfyui"),
         instance(tmp_path, "two", "builtin:sd-webui"),
