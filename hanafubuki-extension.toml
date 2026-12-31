@@ -1,13 +1,13 @@
 schema = 1
 id = "io.github.licyk.hanakura"
 name = { en = "Hanakura", zh = "Hanakura" }
-version = "0.1.0"
+version = "0.1.1"
 publisher = "licyk"
 license = "GPL-3.0-only"
 description = { en = "Download and manage models across supported WebUI instances.", zh = "下载并统一管理受支持 WebUI 实例的模型。" }
 
 [engines]
-hanafubuki = ">=0.4.78, <0.5"
+hanafubuki = ">=0.4.79, <0.5"
 api = 2
 
 [update]
