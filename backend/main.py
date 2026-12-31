@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit, urlunsplit
 from hanafubuki_sdk import ExtensionApp, HostClient
 from hanakura import HanakuraServer, ModelRoot
 from host_auth import HostBrowserTransport, HostCredentialStore
+from media_cookie import EmbeddedHanakuraServer
 from roots import model_roots, supported_groups
 from snapshot import project_instances
 from websockets.sync.client import connect
@@ -109,7 +110,7 @@ class HanakuraExtension(ExtensionApp):
             return
         self.close_server()
         browser = HostBrowserTransport(self.host)
-        server = HanakuraServer(
+        server = EmbeddedHanakuraServer(
             data_dir=Path(self.host.data_dir) / "hanakura",
             model_roots=self.roots,
             lock_model_roots=True,

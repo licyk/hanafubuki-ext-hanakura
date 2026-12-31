@@ -27,7 +27,7 @@ export function entryUrl(response: unknown, scope: string | null): string | null
   if (response.ready === false) return null;
   if (response.ready !== true || !("url" in response) || typeof response.url !== "string") throw Error("Invalid entry");
   const url = loopback(response.url);
-  if (url.pathname !== "/") throw Error("Invalid Hanakura path");
+  if (!/^\/embed-[A-Za-z0-9_-]{24}\/$/.test(url.pathname)) throw Error("Invalid Hanakura path");
   const query = [...url.searchParams.keys()];
   if (scope === null ? query.length !== 0 : query.length !== 1 || query[0] !== "scope" || url.searchParams.get("scope") !== scope)
     throw Error("Invalid Hanakura scope");

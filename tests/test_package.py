@@ -23,6 +23,7 @@ def test_update_feed_and_native_v2_package(tmp_path):
             "dist/style.css",
             "backend/main.py",
             "backend/host_auth.py",
+            "backend/media_cookie.py",
         } <= names
         assert not any(n.startswith(("ui/", "schemas/", "web/", "tests/")) for n in names)
         assert not any("__pycache__" in n or n.endswith(".zip") for n in names)

@@ -172,7 +172,7 @@ def test_reconcile_and_real_webview_service(tmp_path):
             assert urlsplit(scope["url"]).fragment.startswith("/library?")
             assert parse_qs(urlsplit(scope["url"]).query)["scope"] == ["two"]
             assert urlsplit(first["url"]).netloc == urlsplit(scope["url"]).netloc
-            base = f"http://{path.netloc}"
+            base = f"http://{path.netloc}{path.path}"
             with httpx.Client(
                 base_url=base, headers={"Authorization": f"Bearer {token}"}, trust_env=False
             ) as client:
