@@ -5,6 +5,7 @@ import type { ExtensionApi, ExtensionPageContribution, ExtensionSlotContribution
 
 const source = await readFile(new URL("../../dist/index.js", import.meta.url), "utf8");
 expect(source).not.toMatch(/(?:from\s*|import\s*)["'](?:vue|@hanafubuki\/extension-sdk)/);
+expect(source).toContain("globalThis.__hanafubukiRuntime");
 const stub = vue.defineComponent({ render: () => vue.h("div") });
 Object.assign(globalThis, {
   __hanafubukiRuntime: {
@@ -27,7 +28,7 @@ await module.default.activate({
   onDispose: (fn: () => void) => { disposers.push(fn); return { dispose() {} }; },
 } as unknown as ExtensionApi);
 expect(pages.length).toBe(1);
-expect(pages[0]).toMatchObject({ id: "hanakura", home: true, titleBar: true, description: "Browse local models or download new ones" });
+expect(pages[0]).toMatchObject({ id: "hanakura", home: true, webuiTab: true, titleBar: true, description: "Browse local models or download new ones" });
 expect(slots.find(x => x.slot === "management:sections")).toMatchObject({ group: "resources", types: ["builtin:comfyui", "builtin:sd-webui"] });
 expect(slots.find(x => x.slot === "settings:sections")).toMatchObject({ title: "Hanakura", order: 10 });
 disposers.forEach(fn => fn());

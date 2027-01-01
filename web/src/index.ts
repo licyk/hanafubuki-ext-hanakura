@@ -23,7 +23,7 @@ export default defineExtension({
       const t = strings[lang];
       contributions.forEach(item => item.dispose());
       contributions = [
-        api.contribute.page({ id: "hanakura", title: t.pageTitle, description: t.description, home: true, titleBar: true, icon, component: Home }),
+        api.contribute.page({ id: "hanakura", title: t.pageTitle, description: t.description, home: true, webuiTab: true, titleBar: true, icon, component: Home }),
         api.contribute.slot({ id: "models", slot: "management:sections", title: t.models, order: 30, group: "resources", types: TYPES, icon, component: Instance }),
         api.contribute.slot({ id: "settings", slot: "settings:sections", title: t.title, order: 10, icon, component: Settings }),
       ];
