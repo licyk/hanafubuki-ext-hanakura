@@ -1,4 +1,5 @@
 import json
+import socket
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -206,6 +207,34 @@ def test_reconcile_and_real_webview_service(tmp_path):
         assert plugin.server is None and plugin.worker is None
         with pytest.raises(EntryError):
             plugin.entry()
+
+
+def test_loopback_entry_server_does_not_reverse_resolve(tmp_path, monkeypatch):
+    def fail_lookup(*_args, **_kwargs):
+        pytest.fail("Binding the literal loopback address must not resolve its name")
+
+    monkeypatch.setattr(socket, "getfqdn", fail_lookup)
+    host = HostClient("io.github.licyk.hanakura", 0, str(tmp_path), "http://127.0.0.1:1", "fixture")
+    plugin = HanakuraExtension(host)
+    service = plugin.create_server()
+    thread = Thread(target=service.serve_forever, daemon=True)
+    thread.start()
+    try:
+        assert service.server_address == ("127.0.0.1", service.server_port)
+        assert service.server_name == "127.0.0.1" and 0 < service.server_port <= 65535
+        with httpx.Client(base_url=f"http://127.0.0.1:{service.server_port}", trust_env=False) as client:
+            assert client.get("/health").json() == {"ok": True, "extensionId": "io.github.licyk.hanakura"}
+            assert client.get("/entry").status_code == 401
+            assert (
+                client.get(
+                    "/entry", headers={"Authorization": "Bearer fixture", "Origin": "https://bad.example"}
+                ).status_code
+                == 401
+            )
+    finally:
+        service.shutdown()
+        service.server_close()
+        thread.join(timeout=3)
 
 
 def test_entry_http_auth_scope_cors_and_reconcile(tmp_path):

@@ -9,6 +9,7 @@ import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from typing import Any
 from urllib.parse import parse_qs, urlsplit, urlunsplit
 
@@ -22,6 +23,17 @@ from websockets.sync.client import connect
 
 logger = logging.getLogger(__name__)
 HOST_ORIGINS = {"http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"}
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """The literal IPv4 bind address must never trigger a reverse DNS lookup."""
+
+    def server_bind(self) -> None:
+        # HTTPServer.server_bind calls socket.getfqdn even for 127.0.0.1;
+        # Darwin's resolver can block there. Keep the actual socket binding
+        # and HTTP metadata without asking any resolver to name the address.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class EntryError(Exception):
@@ -238,7 +250,7 @@ class HanakuraExtension(ExtensionApp):
             def log_message(self, format: str, *args: Any) -> None:
                 pass
 
-        return ThreadingHTTPServer(("127.0.0.1", self.host.port if port is None else port), Handler)
+        return LoopbackHTTPServer(("127.0.0.1", self.host.port if port is None else port), Handler)
 
     def run(self, port: int | None = None) -> None:
         try:
