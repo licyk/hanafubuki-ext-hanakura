@@ -43,18 +43,17 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: python -m pytest -q
-      - run: python scripts/package.py
+      - run: python scripts/package.py --out release
       - name: Verify the release assets
-        if: inputs.release-artifact
         env:
           RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || '' }}
-        run: python scripts/release.py verify --directory dist --tag "$RELEASE_TAG"
+        run: python scripts/release.py verify --directory release --tag "$RELEASE_TAG"
       - name: Upload the tested package
         if: inputs.release-artifact
         uses: actions/upload-artifact@v7.0.2
         with:
           name: hanakura-release-build
           path: |
-            dist/io.github.licyk.hanakura-*.zip
-            dist/latest.json
+            release/io.github.licyk.hanakura-*.zip
+            release/latest.json
           if-no-files-found: error
