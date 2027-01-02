@@ -6,7 +6,7 @@
   "author": "licyk",
   "license": "GPL-3.0-only",
   "description": { "en": "Download and manage models across supported WebUI instances.", "zh": "下载并统一管理受支持 WebUI 实例的模型。" },
-  "engines": { "hanafubuki": ">=0.5.4" },
+  "engines": { "hanafubuki": ">=0.5.5" },
   "frontend": { "entry": "dist/index.js", "style": "dist/style.css" },
   "backend": { "runtime": "python", "entry": "backend/main.py", "requirements": "requirements.txt", "sdWebuiAllInOne": false },
   "update": { "url": "https://github.com/licyk/hanafubuki-ext-hanakura/releases/latest/download/latest.json" }

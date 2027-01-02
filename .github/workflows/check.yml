@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
-      - run: python -m pip install -r requirements.txt pytest ruff "hanafubuki-extension==0.5.4" jsonschema playwright
+      - run: python -m pip install -r requirements.txt pytest ruff "hanafubuki-extension==0.5.5" jsonschema playwright
       - run: python -m playwright install --with-deps chromium
       - uses: oven-sh/setup-bun@v2
       - run: npm ci

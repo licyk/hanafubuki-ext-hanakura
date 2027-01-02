@@ -1,4 +1,4 @@
-"""A real browser must preflight the headers attached to host SDK 0.5.4 requests."""
+"""A real browser must preflight the headers attached to host SDK 0.5.5 requests."""
 
 import os
 from http.server import BaseHTTPRequestHandler
