@@ -6,7 +6,6 @@ from pathlib import Path
 import jsonschema
 import pytest
 from package import build
-
 from release import release_tag, verify_assets
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +43,7 @@ def test_update_feed_and_native_v2_package(tmp_path):
 
 
 def test_release_assets_are_isolated_from_frontend_build(tmp_path):
-    release = tmp_path / "release"
+    release = tmp_path / "release-assets"
     archive = build(release)
     assert {path.name for path in release.iterdir()} == {archive.name, "latest.json"}
     assert verify_assets(release) == release_tag()
