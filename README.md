@@ -10,7 +10,7 @@ Hanakura 0.1.11 embedded as an independent native Vue extension for Hanafubuki 0
 
 ## Compatibility
 
-0.2.0 is a breaking extension API v2 migration. Upgrade Hanafubuki to 0.5.5+ before installing. The host manages Standalone Python and private dependency installation; the extension does not create a virtual environment. The global view registers a persistent WebUI tab, managed by the host tab menu; instance resource sections use the host-managed scoped component cache.
+0.2.1 is a breaking extension API v2 migration. Upgrade Hanafubuki to 0.5.5+ before installing. The host manages Standalone Python and private dependency installation; the extension does not create a virtual environment. The global view registers a persistent WebUI tab, managed by the host tab menu; instance resource sections use the host-managed scoped component cache.
 
 ## Development and release
 

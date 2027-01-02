@@ -40,7 +40,7 @@ def test_update_feed_and_native_v2_package(tmp_path):
     assert entry["version"] == manifest["version"]
     assert entry["download_url"].endswith(f"/v{entry['version']}/{archive.name}")
     assert entry["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
-    assert release_tag(expected="v0.2.0") == verify_assets(tmp_path, expected="v0.2.0")
+    assert release_tag(expected="v0.2.1") == verify_assets(tmp_path, expected="v0.2.1")
 
 
 def test_release_assets_are_isolated_from_frontend_build(tmp_path):
